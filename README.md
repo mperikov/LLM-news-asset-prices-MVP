@@ -1,4 +1,4 @@
-# NYT experiment environment
+# Experiment environment
 
 This environment aligns news with market data, caches article embeddings, and runs chronological training, validation, and testing. An experiment YAML defines the dataset, encoder, split dates, and model class. Use [the dataset notebook](notebooks/dataset.ipynb) to inspect the inputs.
 
