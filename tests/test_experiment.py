@@ -28,6 +28,7 @@ class ExperimentTest(unittest.TestCase):
         self.assertEqual(len(test.args), 1)
         np.testing.assert_array_equal(test.args[0], embeddings[3:5])
         self.assertEqual(test.kwargs, {})
-        self.assertEqual(metrics["validation"], {"mae": 0.0, "rmse": 0.0})
+        self.assertEqual(metrics["validation"], {"mae": 0.0, "rmse": 0.0, "r2": None})
         self.assertEqual(metrics["test"]["mae"], 1.5)
         self.assertAlmostEqual(metrics["test"]["rmse"], 2.5**0.5)
+        self.assertEqual(metrics["test"]["r2"], -9.0)

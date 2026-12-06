@@ -22,23 +22,35 @@ Each successful run writes the resolved `config.yaml`, `sessions.csv`, `embeddin
 - MiniLM encodes each headline as a normalized 384-dimensional vector. The cache under `data/embeddings/` stores uncompressed `float32` arrays. Session features average the headline vectors, with a zero vector for sessions without headlines.
 - The target is `log(Close[t+1] / Close[t])`. Splits use the target date, with training through 2016, validation through 2019, and testing through 2023. The final row is unlabeled.
 
-To check the pipeline on two trading days while the baseline is under development, run the command below. Omit the date overrides to prepare the full period.
+To check data preparation on two trading days, run the command below. Omit the date overrides to prepare the full period.
 
 ```sh
 python -m src.run_experiment --config configs/baseline.yaml --prepare-only --start 2023-12-28 --end 2023-12-29
 ```
 
-### Implementing the baseline
+### Memory baseline
 
-[`BaselineModel`](src/models/baseline.py) contains the dynamics and regression stubs. The runner creates the configured model without constructor arguments and calls its methods in order.
+[`BaselineModel`](src/models/baseline.py) implements `x[t] = rho*x[t-1] + embeddings[t]` and predicts `g @ x[t]` directly in log-return units. The initial state is zero; there is no intercept, target centering, or extra target shift. Inputs have shape `(sessions, features)`, aligned targets have shape `(sessions,)`, and predictions are finite vectors of shape `(sessions,)`. The target for row `t` is already the following session's log return.
 
-- `train(embeddings, targets)` fits on the training split.
-- `validate(embeddings, targets)` receives the validation split, can select hyperparameters, and returns one prediction per input row.
-- `test(embeddings)` receives the test split and returns one prediction per input row. The runner keeps test targets for scoring.
+The runner creates the configured model without constructor arguments and calls its methods in order.
 
-The runner computes MAE and RMSE separately with [`regression_metrics`](src/metrics/regression.py). Model runs require labeled rows in all three splits.
+- `train(embeddings, targets)` fits one candidate per ridge coefficient using only training data and returns `None`.
+- `validate(embeddings, targets)` selects the smallest validation MSE and returns predictions. Equal scores prefer smaller ridge coefficients. Parameters are not refitted on train + validation.
+- `test(embeddings)` returns predictions using the selected parameters. The runner keeps test targets for scoring.
 
-Run the full experiment after implementing the class.
+Each candidate carries its own final training state into validation. Test starts from the selected candidate's final validation state. Repeated calls with the same validation/test split reproduce the same predictions; these methods accept a complete split, not successive streaming chunks. Do not shuffle rows or omit intermediate trading sessions. A zero input for a session without headlines still advances and decays the memory.
+
+The NumPy-only solver in [`rho_identity.py`](src/models/rho_identity.py) uses variable projection: solve `g` at fixed `rho`, then optimize the reduced training objective `SSE + lambda*||g||²` by scalar Gauss–Newton with its analytic residual Jacobian. The bounded scalar step is clipped to the feasible interval and checked by Armijo backtracking. Defaults are `rho_start=0.5`, `rho in [0, 0.99]`, `lambda in [0, 0.1, 1, 10, 100, 1000]`, and at most 300 iterations per candidate. This is a local optimizer; convergence does not establish a global minimum.
+
+Throughout optimization, the entire objective, including the penalty, is divided by the fixed training quantity `||targets_train||²` (use 1 for all-zero targets). This normalized objective is used to compute the Gauss–Newton step, perform Armijo backtracking, and evaluate the stopping criterion. This leaves its minimizer unchanged and avoids sensitivity to return units. Predictions and `g` retain the original target units. The projected gradient tolerance is `1e-7`. Iteration limits and failed steps are reported as such. Validation can select finite terminal candidates even if they did not meet this tolerance; inspect the status before reporting convergence. Rank-deficient unregularized candidates are recorded as failed, while positive ridge candidates remain available.
+
+After validation, `rho_`, `g_`, `lambda_`, `diagnostics_`, and `candidate_diagnostics_` are available on the model instance. The existing runner saves prediction metrics; it does not yet serialize fitted parameters or these diagnostics. Optional constructor settings can be used from Python; the current runner does not forward model settings from YAML.
+
+The runner computes MAE, RMSE, and R² separately for validation and test with [`regression_metrics`](src/metrics/regression.py), and writes all three to `metrics.json`. Model runs require labeled rows in all three splits.
+
+R² is `1 - sum((target - prediction)**2) / sum((target - mean(target))**2)`, using the mean of the evaluated split. A perfect prediction scores 1; predicting that split's mean scores 0; worse predictions can have negative scores. Computing the evaluation mean for this metric does not train or select the model. R² is reported as JSON `null` when the split has fewer than two observations or constant targets. Hyperparameter selection still uses validation MSE.
+
+Run the full experiment once dependencies, source data, and the encoder are available.
 
 ```sh
 python -m src.run_experiment --config configs/baseline.yaml
