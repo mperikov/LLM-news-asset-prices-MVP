@@ -1,0 +1,36 @@
+experiment:
+  name: fnspid_minilm
+  model: src.models.baseline:BaselineModel
+  seed: 42
+
+dataset:
+  name: fnspid
+  start: "2016-01-01"
+  end: "2023-12-31"
+  text: headline
+  raw_dir: data/raw
+  download: true
+  max_news_per_session: 20
+
+market:
+  source: yahoo
+  ticker: "^GSPC"
+  target: close
+  calendar: XNYS
+
+embedding:
+  model: sentence-transformers/all-MiniLM-L6-v2
+  revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+  dimension: 384
+  normalize: true
+  batch_size: 128
+
+aggregation:
+  method: mean
+  frequency: daily
+  timezone: America/New_York
+
+split:
+  train_end: "2018-12-31"
+  validation_end: "2019-12-31"
+  test_end: "2023-12-31"

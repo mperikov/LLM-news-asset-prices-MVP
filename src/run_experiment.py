@@ -11,9 +11,10 @@ import pandas as pd
 import yaml
 
 from .datasets.nyt import load_news
+from .datasets.fnspid import iter_news as iter_fnspid, load_sample
 from .datasets.sessions import assign_articles, build_sessions
 from .datasets.yahoo import load_prices
-from .embeddings.cache import embedding_chunks
+from .embeddings.cache import embedding_chunks, daily_chunks
 from .metrics.regression import regression_metrics
 
 
@@ -31,8 +32,8 @@ def prepare(config):
     )
     if start > end or not train_end < validation_end < test_end or end > test_end:
         raise ValueError("Check dataset dates and chronological split boundaries")
-    if (dataset["name"], market["source"], market["target"]) != ("nyt", "yahoo", "close"):
-        raise ValueError("Expected the NYT dataset and Yahoo close prices")
+    if dataset["name"] not in {"nyt", "fnspid"} or (market["source"], market["target"]) != ("yahoo", "close"):
+        raise ValueError("Expected NYT or FNSPID and Yahoo close prices")
     if (aggregation["method"], aggregation["frequency"]) != ("mean", "daily"):
         raise ValueError("Expected daily mean aggregation")
     if (market["calendar"], aggregation["timezone"]) != ("XNYS", "America/New_York"):
@@ -44,22 +45,51 @@ def prepare(config):
     start_utc = start.tz_localize(aggregation["timezone"]).tz_convert("UTC")
     end_utc = sessions["close_utc"].iloc[-1]
     text = dataset["text"]
-    LOGGER.info("Loading NYT articles")
-    news = load_news(start_utc, end_utc, text)
-    indices = assign_articles(sessions, news["date"])
-    counts = np.bincount(indices, minlength=len(sessions))
-    sessions["news_count"] = counts
+    LOGGER.info("Loading %s articles", dataset["name"])
+    cap = dataset.get("max_news_per_session")
+    if dataset["name"] == "fnspid" and cap is not None:
+        if text != "headline":
+            raise ValueError("FNSPID supports headlines only")
+        selected = load_sample(
+            sessions, lambda dates: assign_articles(sessions, dates),
+            start_utc, end_utc, int(cap), int(config["experiment"].get("seed", 42)), dataset,
+        )
+        frames = (selected,)
+    else:
+        frames = (
+            (load_news(start_utc, end_utc, text),)
+            if dataset["name"] == "nyt"
+            else iter_fnspid(start_utc, end_utc, text, dataset)
+        )
 
     encoding = config["embedding"]
     sums = np.zeros((len(sessions), encoding["dimension"]), dtype=np.float64)
+    counts = np.zeros(len(sessions), dtype=np.int64)
     hits = total = 0
-    for offset, vectors, hit in embedding_chunks(news[text], encoding, Path("data/embeddings")):
-        np.add.at(sums, indices[offset : offset + len(vectors)], vectors)
-        total += 1
-        hits += int(hit)
+    encoder_state = {}
+    for news in frames:
+        indices = assign_articles(sessions, news["date"])
+        counts += np.bincount(indices, minlength=len(sessions))
+        if encoding.get("backend") == "finbert":
+            for days, partial, hit in daily_chunks(
+                news[text], indices, encoding, Path("data/daily_cache"), encoder_state
+            ):
+                sums[days] += partial
+                total += 1
+                hits += int(hit)
+        else:
+            for offset, vectors, hit in embedding_chunks(
+                news[text], encoding, Path("data/embeddings"), encoder_state=encoder_state
+            ):
+                np.add.at(sums, indices[offset : offset + len(vectors)], vectors)
+                total += 1
+                hits += int(hit)
+    sessions["news_count"] = counts
     means = (sums / np.maximum(counts[:, None], 1)).astype(np.float32)
     summary = {
-        "articles": len(news),
+        "articles": int(counts.sum()),
+        "max_news_per_session": int(counts.max()),
+        "news_cap": cap,
         "sessions": len(sessions),
         "sessions_without_news": int((counts == 0).sum()),
         "embedding_dimension": means.shape[1],
@@ -147,7 +177,7 @@ def run(config, *, prepare_only=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Prepare NYT/S&P 500 features and run an experiment.")
+    parser = argparse.ArgumentParser(description="Prepare news/S&P 500 features and run an experiment.")
     parser.add_argument("--config", type=Path, required=True, help="Experiment YAML configuration")
     parser.add_argument("--start", help="Override the first local date (YYYY-MM-DD)")
     parser.add_argument("--end", help="Override the last local date (YYYY-MM-DD)")

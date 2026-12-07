@@ -1,0 +1,40 @@
+experiment:
+  name: fnspid_finbert
+  model: src.models.baseline:BaselineModel
+  seed: 42
+
+dataset:
+  name: fnspid
+  start: "2016-01-01"
+  end: "2023-12-31"
+  text: headline
+  raw_dir: data/raw
+  download: true
+  max_news_per_session: 20
+
+market:
+  source: yahoo
+  ticker: "^GSPC"
+  target: close
+  calendar: XNYS
+
+embedding:
+  model: yiyanghkust/finbert-pretrain
+  revision: 88ab954a39ea6d3ce2b62cff086dd5ad1172c664
+  dimension: 768
+  normalize: true
+  batch_size: 64
+  backend: finbert
+  max_length: 128
+  fp16: true
+  checkpoint_size: 1024
+
+aggregation:
+  method: mean
+  frequency: daily
+  timezone: America/New_York
+
+split:
+  train_end: "2018-12-31"
+  validation_end: "2019-12-31"
+  test_end: "2023-12-31"
