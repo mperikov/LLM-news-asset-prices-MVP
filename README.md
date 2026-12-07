@@ -57,3 +57,31 @@ python -m src.run_experiment --config configs/baseline.yaml
 ```
 
 [NYT dataset](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines) · [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/) · [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+
+
+## FNSPID and FinBERT
+
+Use `configs/fnspid_finbert.yaml` or `configs/fnspid_minilm.yaml` to run the
+same model on financial headlines from [FNSPID](https://huggingface.co/datasets/beachside1234/FNSPID).
+
+```sh
+python -m src.run_experiment --config configs/fnspid_finbert.yaml
+```
+
+- `dataset.raw_dir` points to the existing FNSPID Parquet files
+  (`All_external.parquet`, `nasdaq_exteral_data.parquet`). With
+  `dataset.download: true`, missing files are downloaded from a pinned revision
+  (about 8.1 GB total).
+- `dataset.max_news_per_session` limits the number of randomly sampled
+  headlines per trading session, reproducibly with `experiment.seed`.
+  Set it to `null` to process all headlines.
+- Dates without reliable publication times are conservatively assigned to the
+  following midnight in New York before session alignment.
+- The FinBERT encoder uses normalized 768-dimensional CLS vectors. To avoid
+  storing all article embeddings, its cache stores partial session sums in
+  `data/daily_cache/`. Daily means are saved in the usual `embeddings.npy`.
+
+Dataset and encoder options may be combined independently. The original NYT
+configuration is unchanged. Keep `data/` on persistent storage to reuse caches.
+
+[FinBERT model](https://huggingface.co/yiyanghkust/finbert-pretrain)
