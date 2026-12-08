@@ -24,6 +24,7 @@ embedding:
   dimension: 384
   normalize: true
   batch_size: 128
+  device: cuda
 
 aggregation:
   method: mean

@@ -58,6 +58,33 @@ python -m src.run_experiment --config configs/baseline.yaml
 
 [NYT dataset](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines) · [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/) · [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
+## Optional PCA
+
+Set `reduction` in any experiment YAML to compress the daily embeddings.
+
+```yaml
+reduction:
+  method: pca
+  n_components: 64
+  whiten: false
+  svd_solver: full
+```
+
+- `n_components` accepts a positive integer or a variance fraction such as `0.95`. The fraction requires the default `full` solver. For a fixed count, `randomized` is also available and uses `experiment.seed`.
+- `whiten` defaults to `false`. Set it to `true` to scale the retained components to unit training variance.
+- PCA fits on training sessions with headlines and applies the same transform to all splits. Sessions without headlines keep zero vectors. Runs need at least two training sessions with headlines, and the maximum component count is the smaller of the encoder dimension and the number of eligible training sessions minus one.
+- `embeddings.npy` and model inputs contain the reduced vectors. `summary.json` records the resulting width and retained training variance. Encoder caches are reusable across PCA settings. Omit `reduction` or set `method: none` to disable PCA.
+
+### Run all six experiments
+
+The `_pca.yaml` variant of each baseline uses 64 components with the full solver and whitening disabled. Run the pairs sequentially from the repository root in PowerShell so each PCA run can reuse its baseline's encoder cache.
+
+```powershell
+foreach ($name in 'baseline', 'baseline_pca', 'fnspid_minilm', 'fnspid_minilm_pca', 'fnspid_finbert', 'fnspid_finbert_pca') {
+    python -m src.run_experiment --config "configs/$name.yaml"
+    if ($LASTEXITCODE -ne 0) { throw "Experiment failed: $name" }
+}
+```
 
 ## FNSPID and FinBERT
 

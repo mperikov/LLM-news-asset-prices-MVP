@@ -15,6 +15,7 @@ from .datasets.fnspid import iter_news as iter_fnspid, load_sample
 from .datasets.sessions import assign_articles, build_sessions
 from .datasets.yahoo import load_prices
 from .embeddings.cache import embedding_chunks, daily_chunks
+from .embeddings.reduction import configure_pca, reduce_with_pca
 from .metrics.regression import regression_metrics
 
 
@@ -39,6 +40,7 @@ def prepare(config):
     if (market["calendar"], aggregation["timezone"]) != ("XNYS", "America/New_York"):
         raise ValueError("Expected the XNYS calendar in America/New_York")
 
+    pca = configure_pca(config.get("reduction"), config["experiment"].get("seed", 42))
     LOGGER.info("Loading Yahoo prices for %s", market["ticker"])
     prices = load_prices(market["ticker"], start, end)
     sessions = build_sessions(prices, start, end, market["calendar"], split)
@@ -86,6 +88,12 @@ def prepare(config):
                 hits += int(hit)
     sessions["news_count"] = counts
     means = (sums / np.maximum(counts[:, None], 1)).astype(np.float32)
+    reduction = None
+    if pca is not None:
+        means, reduction = reduce_with_pca(
+            means, sessions["split"].eq("train").to_numpy(), counts > 0, pca
+        )
+        LOGGER.info("PCA reduced session features to %d components", means.shape[1])
     summary = {
         "articles": int(counts.sum()),
         "max_news_per_session": int(counts.max()),
@@ -99,6 +107,8 @@ def prepare(config):
             for key in ("train", "validation", "test", "unlabeled")
         },
     }
+    if reduction is not None:
+        summary["reduction"] = reduction
     return sessions, means, summary
 
 

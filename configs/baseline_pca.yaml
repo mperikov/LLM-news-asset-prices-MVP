@@ -1,0 +1,40 @@
+experiment:
+  name: baseline_pca
+  model: src.models.baseline:BaselineModel
+  seed: 42
+
+dataset:
+  name: nyt
+  start: "2009-01-01"
+  end: "2023-12-31"
+  text: headline
+
+market:
+  source: yahoo
+  ticker: "^GSPC"
+  target: close
+  calendar: XNYS
+
+embedding:
+  model: sentence-transformers/all-MiniLM-L6-v2
+  revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+  dimension: 384
+  normalize: true
+  batch_size: 128
+  device: cuda
+
+aggregation:
+  method: mean
+  frequency: daily
+  timezone: America/New_York
+
+reduction:
+  method: pca
+  n_components: 2
+  whiten: false
+  svd_solver: full
+
+split:
+  train_end: "2016-12-31"
+  validation_end: "2019-12-31"
+  test_end: "2023-12-31"

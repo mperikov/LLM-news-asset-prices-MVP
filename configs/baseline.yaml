@@ -21,11 +21,15 @@ embedding:
   dimension: 384
   normalize: true
   batch_size: 128
+  device: cuda
 
 aggregation:
   method: mean
   frequency: daily
   timezone: America/New_York
+
+reduction:
+  method: none
 
 split:
   train_end: "2016-12-31"
