@@ -1,4 +1,5 @@
-data/
+data/*
+!data/daily_targets.csv
 results/
 .venv/
 .local-deps/
