@@ -59,6 +59,31 @@ python -m src.run_experiment --config configs/baseline.yaml
 [NYT dataset](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines) · [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/) · [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
 
+## NYT and daily targets
+
+`data/daily_targets.csv` covers July 2015–December 2023. It contains maximum
+temperature in Central Park in °C (NOAA), total English Wikipedia page views
+classified as user traffic (Wikimedia), and the Brent spot price in USD per
+barrel (EIA via FRED). Brent is blank on days without a quote. All three columns
+contain observed levels.
+
+```bash
+python -m src.run_experiment --config configs/nyt_daily_targets.yaml
+```
+
+To refresh the target file, run `python -m src.datasets.daily_targets`.
+
+The experiment builds one embedding per UTC calendar day from all NYT headlines
+and predicts each target for the following calendar day. All three regressions
+use the same state sequence with `experiment.model_kwargs.fixed_rho: 0.5`.
+The split is assigned by the target date. Missing labels are skipped for
+regression and scoring, while their news still update the state.
+
+Add `--target temperature_max_c`, `--target wikipedia_views`, or
+`--target brent_price_usd_per_barrel` to run a single regression. Add `--prepare-only` to
+export the aligned labels and embeddings without fitting. The downloader
+accepts `--start`, `--end`, and `--output` for a custom target CSV.
+
 ## FNSPID and FinBERT
 
 Use `configs/fnspid_finbert.yaml` or `configs/fnspid_minilm.yaml` to run the

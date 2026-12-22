@@ -25,12 +25,14 @@ def check_embeddings(values, *, n_features=None, allow_empty=False):
     return array
 
 
-def check_targets(values, n_rows):
+def check_targets(values, n_rows, *, allow_missing=False):
     if np.iscomplexobj(values):
         raise ValueError("targets must be real numbers")
     array = np.asarray(values, dtype=np.float64)
-    if array.shape != (n_rows,) or not np.isfinite(array).all():
-        raise ValueError("targets must be a finite vector aligned with embeddings")
+    if array.shape != (n_rows,) or np.isinf(array).any():
+        raise ValueError("targets must be a numeric vector aligned with embeddings")
+    if not (np.isfinite(array).any() if allow_missing else np.isfinite(array).all()):
+        raise ValueError("targets must contain valid observations")
     return array
 
 
@@ -54,7 +56,9 @@ def propagate(embeddings, rho, initial_state=None):
 class RhoProblem:
     def __init__(self, embeddings, targets, lambda_reg=0.0):
         self.inputs = check_embeddings(embeddings)
-        self.targets = check_targets(targets, len(self.inputs))
+        targets = check_targets(targets, len(self.inputs), allow_missing=True)
+        self.observed = np.isfinite(targets)
+        self.targets = targets[self.observed]
         if not np.isfinite(lambda_reg) or lambda_reg < 0:
             raise ValueError("lambda_reg must be finite and nonnegative")
         self.lambda_reg = float(lambda_reg)
@@ -83,11 +87,11 @@ class RhoProblem:
                 state = rho * state + value
                 states[index] = state
                 sensitivity[index] = derivative
+        design = states[self.observed]
         if self.lambda_reg:
-            design = np.vstack((states, np.sqrt(self.lambda_reg) * np.eye(m)))
+            design = np.vstack((design, np.sqrt(self.lambda_reg) * np.eye(m)))
             target = np.r_[self.targets / self.target_norm, np.zeros(m)]
         else:
-            design = states
             target = self.targets / self.target_norm
         q, upper = np.linalg.qr(design, mode="reduced")
         if upper.shape != (m, m):
@@ -110,17 +114,18 @@ class RhoProblem:
 
     def jacobian(self, rho):
         residual = self.evaluate(rho)
-        d = self.sensitivity @ self.u
+        sensitivity = self.sensitivity[self.observed]
+        d = sensitivity @ self.u
         if self.lambda_reg:
             d = np.r_[d, np.zeros(self.inputs.shape[1])]
-        b = self.sensitivity.T @ residual[:len(self.inputs)]
+        b = sensitivity.T @ residual[:len(self.targets)]
         # Includes dg/drho, also when the least-squares residual is nonzero.
         return -d + self.q @ (self.q.T @ d) - self.q @ np.linalg.solve(self.upper.T, b)
 
     def gradient(self, rho):
         residual = self.evaluate(rho)
         # Independent envelope derivative, including the inner ridge optimum.
-        return float(-2 * residual[:len(self.inputs)] @ (self.sensitivity @ self.u))
+        return float(-2 * residual[:len(self.targets)] @ (self.sensitivity[self.observed] @ self.u))
 
 
 @dataclass(frozen=True)
@@ -153,17 +158,18 @@ class RhoFit:
 
 
 def fit_rho(embeddings, targets, lambda_reg=0.0, *, rho_start=0.5,
-            bounds=(0.0, 0.99), grad_tol=1e-7, max_iter=300):
+            bounds=(0.0, 0.99), grad_tol=1e-7, max_iter=300, fixed_rho=None):
     """Bounded scalar Gauss--Newton with Armijo backtracking and honest status."""
     lower, upper = bounds
-    if not 0 <= lower < upper < 1 or not lower <= rho_start <= upper:
+    initial_rho = rho_start if fixed_rho is None else fixed_rho
+    if not 0 <= lower < upper < 1 or not lower <= initial_rho <= upper:
         raise ValueError("require 0 <= lower <= rho_start <= upper < 1")
     if not np.isfinite(grad_tol) or grad_tol <= 0:
         raise ValueError("grad_tol must be finite and positive")
     if isinstance(max_iter, bool) or not isinstance(max_iter, (int, np.integer)) or max_iter < 0:
         raise ValueError("max_iter must be a nonnegative integer")
     problem = RhoProblem(embeddings, targets, lambda_reg)
-    rho = float(rho_start)
+    rho = float(initial_rho)
     history = []
     status = "iteration_limit"
     for iteration in range(max_iter + 1):
@@ -172,6 +178,9 @@ def fit_rho(embeddings, targets, lambda_reg=0.0, *, rho_start=0.5,
         gradient = problem.gradient(rho)
         criterion = abs(float(rho - np.clip(rho - gradient, lower, upper)))
         history.append((rho, loss))
+        if fixed_rho is not None:
+            status = "fixed_rho"
+            break
         if criterion <= grad_tol:
             status = "projected_gradient_tolerance"
             break
@@ -207,8 +216,8 @@ def fit_rho(embeddings, targets, lambda_reg=0.0, *, rho_start=0.5,
             break
     residual = problem.evaluate(rho)
     gradient = problem.gradient(rho)
-    criterion = abs(float(rho - np.clip(rho - gradient, lower, upper)))
-    data_residual = problem.targets - problem.states @ problem.g
+    criterion = 0.0 if fixed_rho is not None else abs(float(rho - np.clip(rho - gradient, lower, upper)))
+    data_residual = problem.targets - problem.states[problem.observed] @ problem.g
     raw_loss = float(data_residual @ data_residual + lambda_reg * (problem.g @ problem.g))
     return RhoFit(
         rho=rho, g=problem.g.copy(), last_state=problem.states[-1].copy(),
