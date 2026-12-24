@@ -119,17 +119,17 @@ configuration is unchanged. Keep `data/` on persistent storage to reuse caches.
 
 ### Matrix dynamics model
 
-Let $r_t = \log(C_t/C_{t-1})$ be the S&P 500 log return between consecutive closes. The news vector $z_t$ averages headline embeddings from the previous close to the current close. The study compares three inputs $e_t$: returns alone ($r_t$), news alone ($z_t$), and news with returns ($[z_t;\, c r_t]$). The scale $c$ matches the return variance to the total news variance on the training split before PCA. When enabled, PCA is fitted on training news and applied only to the news coordinates.
+Let $`r_t = \log(C_t/C_{t-1})`$ be the S&P 500 log return between consecutive closes. The news vector $`z_t`$ averages headline embeddings from the previous close to the current close. The study compares three inputs $`e_t`$: returns alone ($`r_t`$), news alone ($`z_t`$), and news with returns ($`[z_t;\, c r_t]`$). The scale $`c`$ matches the return variance to the total news variance on the training split before PCA. When enabled, PCA is fitted on training news and applied only to the news coordinates.
 
-The model forecasts the current state from the previous state, then updates it when $e_t$ becomes observable:
+The model forecasts the current state from the previous state, then updates it when $`e_t`$ becomes observable:
 
-$$
+```math
 \hat{s}_t = B s_{t-1}, \qquad s_t = A s_{t-1} + e_t, \qquad s_0 = 0.
-$$
+```
 
-AdamW jointly fits $A$ and $B$ by minimizing the mean squared Euclidean error $\|s_t-\hat{s}_t\|_2^2$ on the training sessions after a 20-session warmup. Each step constrains the spectral norm of $A$ to at most $0.99$. The model retains the matrices with the lowest training loss and carries the state across split boundaries. The grid tests all four combinations of diagonal and full matrices. [Model implementation](src/models/matrix.py)
+AdamW jointly fits $`A`$ and $`B`$ by minimizing the mean squared Euclidean error $`\|s_t-\hat{s}_t\|_2^2`$ on the training sessions after a 20-session warmup. Each step constrains the spectral norm of $`A`$ to at most $`0.99`$. The model retains the matrices with the lowest training loss and carries the state across split boundaries. The grid tests all four combinations of diagonal and full matrices. [Model implementation](src/models/matrix.py)
 
-The implied input forecast is $\hat{e}_t = \hat{s}_t - A s_{t-1}$. With returns as an input, the return forecast is the last coordinate of $\hat{e}_t$ divided by $c$ (with $c=1$ for returns alone). With news alone, the forecast is $\hat{r}_t = g^\top \hat{s}_t + b$, where ordinary least squares fits $g$ and $b$ on training forecasts and aligned returns after warmup.
+The implied input forecast is $`\hat{e}_t = \hat{s}_t - A s_{t-1}`$. With returns as an input, the return forecast is the last coordinate of $`\hat{e}_t`$ divided by $`c`$ (with $`c=1`$ for returns alone). With news alone, the forecast is $`\hat{r}_t = g^\top \hat{s}_t + b`$, where ordinary least squares fits $`g`$ and $`b`$ on training forecasts and aligned returns after warmup.
 
 ### Run the grid
 
