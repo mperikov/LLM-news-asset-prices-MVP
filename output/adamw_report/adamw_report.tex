@@ -1,0 +1,194 @@
+% Compile with XeLaTeX or Tectonic. All four tables are embedded.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=15mm]{geometry}
+\usepackage{fontspec,amsmath,booktabs}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.93}
+\setlength{\aboverulesep}{1.2pt}
+\setlength{\belowrulesep}{1.2pt}
+\newcommand{\captionline}[1]{\par{\large\bfseries #1\par}\vspace{2pt}}
+\newcommand{\notes}{\par\medskip\begingroup\small
+\textbf{PCA} gives the number of news components. Raw retains all 384 coordinates. A dash means not applicable.\\
+\textbf{AB} gives the structure of $A$ (state update) and $B$ (state forecast). D means diagonal and F means full.\\
+\textbf{w} is the AdamW weight decay selected by minimum test RMSE for each input, PCA size and matrix pair.\\
+${R_s^2}$, ${R_e^2}$ and ${R_r^2}$ are coefficients of determination for the state, original input and log return, respectively.\\
+\textbf{MAE} and \textbf{RMSE} are mean absolute and root mean squared errors of next-session S\&P 500 log returns expressed as percentages. Bold rows show the lowest test RMSE in each table.\par\endgroup}
+\begin{document}
+\raggedright\small
+\captionline{Table 1. Returns only}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rcrrrrrr@{}}
+\toprule
+\multicolumn{3}{c}{Configuration} & \multicolumn{2}{c}{Test dynamics} & \multicolumn{3}{c}{Test log returns} \\
+\cmidrule(lr){1-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+PCA & $AB$ & $w$ & $R_s^2$ & $R_e^2$ & MAE (\%) & RMSE (\%) & $R_r^2$ \\
+\midrule
+\textbf{--} & \textbf{DD} & \textbf{0.5} & \textbf{0.0764} & \textbf{0.0200} & \textbf{0.95431} & \textbf{1.44026} & \textbf{0.019997} \\
+\textbf{--} & \textbf{DF} & \textbf{0.5} & \textbf{0.0764} & \textbf{0.0200} & \textbf{0.95431} & \textbf{1.44026} & \textbf{0.019997} \\
+\textbf{--} & \textbf{FD} & \textbf{0.5} & \textbf{0.0764} & \textbf{0.0200} & \textbf{0.95431} & \textbf{1.44026} & \textbf{0.019997} \\
+\textbf{--} & \textbf{FF} & \textbf{0.5} & \textbf{0.0764} & \textbf{0.0200} & \textbf{0.95431} & \textbf{1.44026} & \textbf{0.019997} \\
+\bottomrule
+\end{tabular*}
+\par
+\medskip
+\captionline{Table 2. News only}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rcrrrrrr@{}}
+\toprule
+\multicolumn{3}{c}{Configuration} & \multicolumn{2}{c}{Test dynamics} & \multicolumn{3}{c}{Test log returns} \\
+\cmidrule(lr){1-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+PCA & $AB$ & $w$ & $R_s^2$ & $R_e^2$ & MAE (\%) & RMSE (\%) & $R_r^2$ \\
+\midrule
+Raw & DD & 0.5 & 0.5474 & -0.1687 & 1.70675 & 2.16156 & -1.207400 \\
+Raw & DF & 0.5 & -0.0171 & -0.2580 & 1.40072 & 2.01972 & -0.927212 \\
+Raw & FD & 0.1 & 0.1912 & -0.1208 & 1.32546 & 1.86852 & -0.649466 \\
+Raw & FF & 0.5 & -0.4809 & -0.5327 & 1.33526 & 1.94443 & -0.786206 \\
+\midrule
+1 & DD & 0 & 0.8337 & -0.3933 & 0.95732 & 1.45506 & -0.000250 \\
+1 & DF & 0 & 0.8337 & -0.3933 & 0.95732 & 1.45506 & -0.000250 \\
+1 & FD & 0 & 0.8337 & -0.3933 & 0.95732 & 1.45506 & -0.000250 \\
+1 & FF & 0 & 0.8337 & -0.3933 & 0.95732 & 1.45506 & -0.000250 \\
+\midrule
+2 & DD & 0 & -0.1357 & -0.3258 & 0.95652 & 1.45509 & -0.000295 \\
+2 & DF & 0 & -0.0767 & -0.3159 & 0.95655 & 1.45511 & -0.000312 \\
+2 & FD & 0 & -0.0195 & -0.3155 & 0.95657 & 1.45513 & -0.000341 \\
+2 & FF & 0 & 0.2860 & -0.3171 & 0.95685 & 1.45516 & -0.000391 \\
+\midrule
+3 & DD & 0 & 0.9424 & -0.3194 & 0.95663 & 1.45529 & -0.000573 \\
+3 & DF & 0 & -0.1510 & -0.3289 & 0.95617 & 1.45459 & 0.000398 \\
+3 & FD & 0 & 0.1612 & -0.3061 & 0.95446 & 1.45435 & 0.000719 \\
+3 & FF & 0.1 & 0.2999 & -0.3218 & 0.95527 & 1.45477 & 0.000155 \\
+\midrule
+4 & DD & 0 & 0.9373 & -0.2988 & 0.95701 & 1.45570 & -0.001136 \\
+4 & DF & 0 & 0.2794 & -0.3369 & 0.95654 & 1.45513 & -0.000342 \\
+4 & FD & 0 & 0.5070 & -0.3114 & 0.95416 & 1.45462 & 0.000348 \\
+\textbf{4} & \textbf{FF} & \textbf{0} & \textbf{0.7451} & \textbf{-0.3520} & \textbf{0.95572} & \textbf{1.45385} & \textbf{0.001414} \\
+\midrule
+5 & DD & 0 & 0.9380 & -0.2717 & 0.96169 & 1.45900 & -0.005676 \\
+5 & DF & 0.5 & -0.1580 & -0.3220 & 0.95858 & 1.45673 & -0.002548 \\
+5 & FD & 0 & 0.5410 & -0.2925 & 0.95716 & 1.45613 & -0.001715 \\
+5 & FF & 0 & 0.7698 & -0.3460 & 0.95613 & 1.45420 & 0.000926 \\
+\midrule
+6 & DD & 0 & 0.9342 & -0.2488 & 0.96691 & 1.46207 & -0.009911 \\
+6 & DF & 0 & 0.4197 & -0.2646 & 0.96446 & 1.46026 & -0.007407 \\
+6 & FD & 0 & 0.6153 & -0.2401 & 0.96249 & 1.45912 & -0.005840 \\
+6 & FF & 0.5 & 0.8530 & -0.3010 & 0.95978 & 1.45687 & -0.002744 \\
+\midrule
+8 & DD & 0.5 & 0.8986 & -0.2436 & 0.97581 & 1.46782 & -0.017874 \\
+8 & DF & 0.5 & 0.1231 & -0.2562 & 0.96935 & 1.46233 & -0.010272 \\
+8 & FD & 0 & 0.6348 & -0.2341 & 0.97121 & 1.46365 & -0.012097 \\
+8 & FF & 0.01 & 0.7945 & -0.2718 & 0.96548 & 1.45960 & -0.006507 \\
+\midrule
+16 & DD & 0 & 0.9153 & -0.1677 & 0.97023 & 1.46445 & -0.013208 \\
+16 & DF & 0 & 0.7020 & -0.1564 & 0.96597 & 1.46129 & -0.008837 \\
+16 & FD & 0 & 0.8146 & -0.1274 & 0.96720 & 1.46276 & -0.010869 \\
+16 & FF & 0.05 & 0.8671 & -0.1675 & 0.96130 & 1.45891 & -0.005553 \\
+\midrule
+32 & DD & 0.5 & 0.8507 & -0.1161 & 1.01550 & 1.49391 & -0.054377 \\
+32 & DF & 0.01 & 0.7378 & -0.2427 & 0.98377 & 1.47322 & -0.025377 \\
+32 & FD & 0.1 & 0.8045 & -0.1555 & 0.98682 & 1.47703 & -0.030689 \\
+32 & FF & 0.01 & 0.8595 & -0.1749 & 0.97440 & 1.46600 & -0.015349 \\
+\midrule
+64 & DD & 0.5 & 0.8218 & -0.0778 & 1.01821 & 1.50283 & -0.067003 \\
+64 & DF & 0.5 & 0.9549 & -0.4785 & 1.12668 & 1.62000 & -0.239870 \\
+64 & FD & 0.5 & 0.5018 & -0.1380 & 0.99797 & 1.49164 & -0.051169 \\
+64 & FF & 0.5 & 0.6327 & -0.1964 & 0.99491 & 1.47411 & -0.026620 \\
+\midrule
+128 & DD & 0.5 & 0.7835 & -0.0417 & 1.03959 & 1.53220 & -0.109112 \\
+128 & DF & 0 & 0.9066 & -3.0072 & 1.40315 & 1.96586 & -0.825804 \\
+128 & FD & 0 & 0.3520 & -0.2437 & 1.05231 & 1.53426 & -0.112104 \\
+128 & FF & 0.01 & 0.6255 & -1.1648 & 1.05606 & 1.53721 & -0.116385 \\
+\bottomrule
+\end{tabular*}
+\par
+\notes
+\newpage
+\captionline{Table 3. News and returns}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rcrrrrrr@{}}
+\toprule
+\multicolumn{3}{c}{Configuration} & \multicolumn{2}{c}{Test dynamics} & \multicolumn{3}{c}{Test log returns} \\
+\cmidrule(lr){1-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+PCA & $AB$ & $w$ & $R_s^2$ & $R_e^2$ & MAE (\%) & RMSE (\%) & $R_r^2$ \\
+\midrule
+Raw & DD & 0.5 & 0.4358 & -0.0874 & 0.95430 & 1.44023 & 0.020040 \\
+Raw & DF & 0.5 & -0.0515 & -0.1539 & 0.99062 & 1.47774 & -0.031671 \\
+Raw & FD & 0.5 & -0.1238 & -0.1566 & 0.95474 & 1.44331 & 0.015843 \\
+Raw & FF & 0.05 & -0.4678 & -1.0430 & 0.95619 & 1.44911 & 0.007911 \\
+\midrule
+1 & DD & 0.5 & 0.0753 & -0.2184 & 0.95430 & 1.44023 & 0.020040 \\
+1 & DF & 0.5 & 0.0712 & -0.2193 & 0.95852 & 1.44178 & 0.017924 \\
+1 & FD & 0.5 & 0.0741 & -0.2192 & 0.95861 & 1.44171 & 0.018020 \\
+1 & FF & 0.5 & 0.0574 & -0.2195 & 0.95853 & 1.44214 & 0.017433 \\
+\midrule
+2 & DD & 0.5 & 0.0006 & -0.1792 & 0.95430 & 1.44023 & 0.020040 \\
+2 & DF & 0.5 & 0.0107 & -0.1718 & 0.95608 & 1.44101 & 0.018969 \\
+2 & FD & 0.5 & 0.0211 & -0.1726 & 0.95549 & 1.44037 & 0.019849 \\
+2 & FF & 0.5 & 0.7132 & -0.1842 & 0.95699 & 1.44142 & 0.018418 \\
+\midrule
+3 & DD & 0.5 & 0.6818 & -0.1755 & 0.95430 & 1.44023 & 0.020040 \\
+3 & DF & 0.5 & -0.0004 & -0.1796 & 0.95605 & 1.44016 & 0.020127 \\
+3 & FD & 0.5 & 0.0350 & -0.1703 & 0.95374 & 1.43824 & 0.022735 \\
+\textbf{3} & \textbf{FF} & \textbf{0.5} & \textbf{0.1819} & \textbf{-0.1745} & \textbf{0.95348} & \textbf{1.43579} & \textbf{0.026074} \\
+\midrule
+4 & DD & 0.5 & 0.6806 & -0.1644 & 0.95430 & 1.44023 & 0.020040 \\
+4 & DF & 0.5 & -0.0015 & -0.1837 & 0.95765 & 1.44178 & 0.017923 \\
+4 & FD & 0.5 & 0.0758 & -0.1754 & 0.95439 & 1.43945 & 0.021091 \\
+4 & FF & 0.5 & 0.3465 & -0.1882 & 0.95901 & 1.44179 & 0.017906 \\
+\midrule
+5 & DD & 0.5 & 0.6886 & -0.1492 & 0.95430 & 1.44023 & 0.020040 \\
+5 & DF & 0.5 & 0.0116 & -0.1766 & 0.96052 & 1.44368 & 0.015335 \\
+5 & FD & 0.5 & 0.0949 & -0.1641 & 0.95909 & 1.44234 & 0.017158 \\
+5 & FF & 0.5 & 0.2887 & -0.2018 & 0.96042 & 1.44263 & 0.016759 \\
+\midrule
+6 & DD & 0.5 & 0.6860 & -0.1373 & 0.95430 & 1.44023 & 0.020040 \\
+6 & DF & 0.5 & 0.0536 & -0.1479 & 0.96929 & 1.44897 & 0.008105 \\
+6 & FD & 0.5 & 0.1200 & -0.1394 & 0.96802 & 1.44782 & 0.009681 \\
+6 & FF & 0 & 0.5094 & -0.1611 & 0.97438 & 1.45475 & 0.000173 \\
+\midrule
+8 & DD & 0.5 & 0.6861 & -0.1300 & 0.95430 & 1.44023 & 0.020040 \\
+8 & DF & 0.5 & 0.0727 & -0.1432 & 0.97712 & 1.45244 & 0.003350 \\
+8 & FD & 0.5 & 0.1462 & -0.1503 & 0.98155 & 1.45577 & -0.001232 \\
+8 & FF & 0 & 0.4663 & -0.1670 & 0.98466 & 1.45827 & -0.004671 \\
+\midrule
+16 & DD & 0.5 & 0.6843 & -0.0950 & 0.95430 & 1.44023 & 0.020040 \\
+16 & DF & 0.5 & 0.1159 & -0.1020 & 0.97590 & 1.45419 & 0.000951 \\
+16 & FD & 0.5 & 0.1749 & -0.1050 & 0.98290 & 1.46386 & -0.012390 \\
+16 & FF & 0.05 & 0.6360 & -0.1672 & 1.01870 & 1.52571 & -0.099744 \\
+\midrule
+32 & DD & 0.5 & 0.6860 & -0.0574 & 0.95430 & 1.44023 & 0.020040 \\
+32 & DF & 0.1 & 0.5679 & -0.1573 & 1.01899 & 1.49273 & -0.052709 \\
+32 & FD & 0.01 & 0.4031 & -0.1279 & 1.02075 & 1.48722 & -0.044954 \\
+32 & FF & 0.5 & 0.6437 & -0.4865 & 1.39895 & 1.88994 & -0.687489 \\
+\midrule
+64 & DD & 0.5 & 0.6752 & -0.0356 & 0.95430 & 1.44023 & 0.020040 \\
+64 & DF & 0.5 & 0.6718 & -0.2618 & 1.16922 & 1.65124 & -0.288156 \\
+64 & FD & 0.5 & 0.0223 & -0.1685 & 1.00632 & 1.48960 & -0.048297 \\
+64 & FF & 0.01 & 0.3235 & -1.0381 & 1.94850 & 2.55725 & -2.089536 \\
+\midrule
+128 & DD & 0.5 & 0.6552 & -0.0151 & 0.95430 & 1.44023 & 0.020040 \\
+128 & DF & 0.5 & 0.7183 & -2.0184 & 2.40923 & 2.98199 & -3.201056 \\
+128 & FD & 0.1 & 0.3324 & -0.1190 & 0.97591 & 1.46257 & -0.010600 \\
+128 & FF & 0.5 & -0.2430 & -1.4749 & 2.27512 & 2.95557 & -3.126944 \\
+\bottomrule
+\end{tabular*}
+\par
+\medskip
+\captionline{Table 4. Best forecasts and benchmarks}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrcrrrr@{}}
+\toprule
+Forecast & PCA & $AB$ & $w$ & MAE (\%) & RMSE (\%) & $R_r^2$ \\
+\midrule
+Returns only & -- & DD & 0.5 & 0.95431 & 1.44026 & 0.019997 \\
+News only & 4 & FF & 0 & 0.95572 & 1.45385 & 0.001414 \\
+\textbf{News and returns} & \textbf{3} & \textbf{FF} & \textbf{0.5} & \textbf{0.95348} & \textbf{1.43579} & \textbf{0.026074} \\
+\midrule
+Zero & -- & -- & -- & 0.95777 & 1.45539 & -0.000709 \\
+Lag 1 & -- & -- & -- & 1.41463 & 2.25007 & -1.391884 \\
+\bottomrule
+\end{tabular*}
+\par
+\notes
+{\small\textbf{Forecast} identifies the input or benchmark. Zero predicts zero return. Lag 1 repeats the previous return.\par}
+\end{document}

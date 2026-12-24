@@ -7,5 +7,6 @@ yfinance>=0.2.54,<2
 exchange-calendars>=4.8,<5
 sentence-transformers>=4,<6
 scikit-learn>=1.5,<2
+threadpoolctl>=3.1,<4
 transformers>=4.57,<5
 torch>=2.6
