@@ -85,3 +85,9 @@ Dataset and encoder options may be combined independently. The original NYT
 configuration is unchanged. Keep `data/` on persistent storage to reuse caches.
 
 [FinBERT model](https://huggingface.co/yiyanghkust/finbert-pretrain)
+
+## EM state-space study
+
+See [EM_research](EM_research/README.md) for the linear Gaussian state-space
+model, Kalman filtering and EM, the prepared NYT/S&P 500 inputs, and experiments
+comparing price and log-return forecasts with and without news.

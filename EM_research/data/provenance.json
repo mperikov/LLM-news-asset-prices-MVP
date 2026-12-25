@@ -1,0 +1,13 @@
+{
+  "source": "../LLM-news-asset-prices-MVP/results/baseline/20261206T190758Z-jzj35ghx",
+  "data_sha256": {
+    "embeddings.npy": "ba75117cb09d090b7897ae9a308dd3b1c25ed8a1ca40b81ec1af5f7fc809c36a",
+    "sessions.csv": "ac3cc1f1ec16e2ae0698e7b0b1006d41b99ba9a46243d7e97636314e98880a4b",
+    "config.yaml": "e22420673eaee1fc36b0cbc6dd48dcc3841b97da3971cea7d37d2c4005a8064c",
+    "summary.json": "9c0ea50fc7394ffc9be0464e19588c2b55f77087ddc73e58136d0b5f3352a5a3"
+  },
+  "reference_sha256": {
+    "baseline.py": "61c91eec98b6e92d76e7129e1a2f6fda7fe98544604a35cdcb9eb236287ffbf5",
+    "rho_identity.py": "76254b8f70bbeb81ab96a0593e6923f4f781b47704dd16d5ff1dd3f72ca4a5f1"
+  }
+}

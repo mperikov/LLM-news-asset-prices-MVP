@@ -1,0 +1,7 @@
+goal,mode,d,step,val_mse,ridge,sha256,file
+price,prices,1,1,479.73077457666096,,77a074fcd15cbcf7c243782799c129db5dbbdfa5f51862cf0a54df1d48d2e10d,selected_models/price_prices.npz
+price,news,1,15,178094.4380199766,0.0,0934f4589aa1e7a762697060a5ea54bf18c3e2fc314c5e9281947607eb48557b,selected_models/price_news.npz
+price,joint_price,64,1,480.6022283703186,,8b2de9a0ed75ea0a7de21ab04a6a1a5a386884dff870c947c1448479cd262f8e,selected_models/price_joint_price.npz
+return,returns,1,1,6.52246794392535e-05,,123a4879df9dee99fd11a28bc2db2990cd717faf0070286cdf8fe6412ad0afea,selected_models/return_returns.npz
+return,news,64,1,6.510365504085721e-05,10.0,59fb54ae62adba2f9a20fee60c3df6b07c4011cf11eec8f45b0c7aee9d2c901c,selected_models/return_news.npz
+return,joint_return,1,1,6.522668658230672e-05,,7b9546fafa1564d7201039fd7763f5b1be381ee1f4d2a68c25e80b90e46b08f0,selected_models/return_joint_return.npz
